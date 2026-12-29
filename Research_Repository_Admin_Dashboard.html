@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS Scholar — Research Repository Admin Dashboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            abyss: '#050507',
+            void: '#0a0a0f',
+            surface: '#111118',
+            surfaceLight: '#171722',
+            borderDark: '#1f1f2e',
+            crimson: { 400: '#f87171', 500: '#ef4444', 600: '#dc2626', 700: '#b91c1c' },
+            violetx: { 400: '#a78bfa', 500: '#8b5cf6', 600: '#7c3aed', 700: '#6d28d9' }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --accent-primary: #ef4444;
+      --accent-primary-hover: #dc2626;
+      --accent-secondary: #8b5cf6;
+      --accent-glow: rgba(239, 68, 68, 0.24);
+      --accent-glow-sec: rgba(139, 92, 246, 0.24);
+    }
+
+    body.theme-violet {
+      --accent-primary: #8b5cf6;
+      --accent-primary-hover: #7c3aed;
+      --accent-secondary: #ef4444;
+      --accent-glow: rgba(139, 92, 246, 0.28);
+      --accent-glow-sec: rgba(239, 68, 68, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: #050507;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphic Card */
+    .glass-card {
+      background: linear-gradient(145deg, rgba(17, 17, 24, 0.90), rgba(10, 10, 15, 0.96));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid #1f1f2e;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.25s ease, transform 0.2s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(139, 92, 246, 0.30);
+    }
+
+    /* Dynamic Accent Utilities */
+    .btn-accent {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-primary-hover));
+      box-shadow: 0 4px 16px var(--accent-glow);
+      transition: all 0.2s ease;
+    }
+    .btn-accent:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px var(--accent-glow);
+    }
+    .nav-item-active {
+      background: linear-gradient(90deg, var(--accent-glow), transparent);
+      border-left: 3px solid var(--accent-primary);
+      color: #ffffff !important;
+    }
+    .accent-border-focus:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .accent-bar {
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+    }
+
+    /* Ambient Glow Blobs */
+    .ambient-red {
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.26) 0%, rgba(239, 68, 68, 0) 70%);
+    }
+    .ambient-violet {
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.28) 0%, rgba(139, 92, 246, 0) 70%);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #050507; }
+    ::-webkit-scrollbar-thumb { background: #27273a; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-secondary); }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-view {
+      animation: fadeSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.65; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+    .animate-pulse-glow { animation: pulseGlow 6s ease-in-out infinite; }
+
+    .bg-grid {
+      background-size: 40px 40px;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+    }
+  </style>
+</head>
+<body class="bg-abyss text-zinc-100 antialiased selection:bg-red-500/30 selection:text-white">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[120] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ========================================================= -->
+  <!-- AUTHENTICATION SCREEN (LOGIN / CREATE ACCOUNT)            -->
+  <!-- ========================================================= -->
+  <section id="auth-screen" class="relative min-h-screen w-full flex items-center justify-center p-4 sm:p-6 bg-abyss bg-grid overflow-hidden">
+    <div class="ambient-red animate-pulse-glow pointer-events-none fixed -top-32 -left-32 w-[32rem] h-[32rem] rounded-full blur-3xl"></div>
+    <div class="ambient-violet animate-pulse-glow pointer-events-none fixed -bottom-32 -right-32 w-[34rem] h-[34rem] rounded-full blur-3xl" style="animation-delay:-3s;"></div>
+
+    <div class="relative z-10 w-full max-w-md">
+      <div class="text-center mb-7">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-crimson-500 via-fuchsia-600 to-violetx-600 shadow-lg shadow-red-500/25 mb-4">
+          <i data-lucide="library" class="w-7 h-7 text-white"></i>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          NEXUS <span class="bg-gradient-to-r from-red-500 to-violet-400 bg-clip-text text-transparent">SCHOLAR</span>
+        </h1>
+        <p class="text-sm text-zinc-400 mt-1.5">Research Repository &amp; Institutional Admin Portal</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 sm:p-8">
+        <div class="grid grid-cols-2 gap-1 p-1 bg-abyss rounded-xl mb-6 border border-borderDark">
+          <button id="tab-login" type="button" class="py-2.5 text-sm font-semibold rounded-lg transition-all bg-gradient-to-r from-red-600/90 to-violet-600/90 text-white shadow">Sign In</button>
+          <button id="tab-register" type="button" class="py-2.5 text-sm font-semibold rounded-lg transition-all text-zinc-400 hover:text-white">Create Account</button>
+        </div>
+
+        <div id="auth-error" class="hidden mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs sm:text-sm flex items-start gap-2.5">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span id="auth-error-text">Invalid credentials.</span>
+        </div>
+
+        <form id="auth-form" class="space-y-4" novalidate>
+          <div id="field-name-group" class="hidden">
+            <label for="auth-name" class="block text-xs font-medium text-zinc-300 mb-1.5">Full Name</label>
+            <div class="relative">
+              <i data-lucide="user" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="auth-name" type="text" placeholder="Dr. Elena Vance"
+                class="w-full pl-10 pr-4 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none accent-border-focus" />
+            </div>
+          </div>
+
+          <div>
+            <label for="auth-email" class="block text-xs font-medium text-zinc-300 mb-1.5">Institutional Email</label>
+            <div class="relative">
+              <i data-lucide="mail" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="auth-email" type="email" value="admin@nexus.io" placeholder="admin@nexus.io" required
+                class="w-full pl-10 pr-4 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none accent-border-focus" />
+            </div>
+          </div>
+
+          <div>
+            <label for="auth-password" class="block text-xs font-medium text-zinc-300 mb-1.5">Password</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="auth-password" type="password" value="admin123" placeholder="••••••••" required
+                class="w-full pl-10 pr-11 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none accent-border-focus" />
+              <button id="toggle-password" type="button" aria-label="Toggle password visibility"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 p-1">
+                <i data-lucide="eye" class="w-4 h-4" id="eye-icon"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="login-extras" class="flex items-center justify-between text-xs pt-1">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-zinc-400 hover:text-zinc-200 select-none">
+              <input id="remember-me" type="checkbox" checked class="w-4 h-4 rounded bg-void border-borderDark accent-red-500" />
+              <span>Remember me</span>
+            </label>
+            <button type="button" onclick="app.notify('Password reset instructions sent (demo).', 'info')"
+              class="text-violet-400 hover:text-violet-300 font-medium">Forgot password?</button>
+          </div>
+
+          <button id="auth-submit" type="submit"
+            class="w-full btn-accent text-white font-semibold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2 mt-2">
+            <span id="auth-submit-label">Sign In to Admin Portal</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <div class="relative my-5">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-borderDark"></div></div>
+          <div class="relative flex justify-center text-[11px] uppercase tracking-wider">
+            <span class="bg-surface px-3 text-zinc-500">Quick Access</span>
+          </div>
+        </div>
+
+        <button id="demo-login-btn" type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-violet-600/15 hover:bg-violet-600/25 border border-violet-500/30 text-violet-300 hover:text-white text-sm font-medium flex items-center justify-center gap-2 transition-all">
+          <i data-lucide="zap" class="w-4 h-4 text-violet-400"></i>
+          Sign in as Admin (Demo)
+        </button>
+        <p class="text-[11px] text-center text-zinc-500 mt-4">
+          Demo: <span class="text-zinc-300 font-mono">admin@nexus.io</span> / <span class="text-zinc-300 font-mono">admin123</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- MAIN DASHBOARD SHELL                                      -->
+  <!-- ========================================================= -->
+  <div id="dashboard-shell" class="hidden min-h-screen w-full flex bg-abyss">
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 hidden lg:hidden"></div>
+
+    <!-- Collapsible Sidebar with ALL 14 Required Sections -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-surface border-r border-borderDark flex flex-col transition-all duration-300 -translate-x-full lg:translate-x-0 shrink-0">
+      <div class="h-16 flex items-center justify-between px-4 border-b border-borderDark shrink-0">
+        <div class="flex items-center gap-3 overflow-hidden">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-violet-600 flex items-center justify-center shrink-0 shadow-lg shadow-red-500/20">
+            <i data-lucide="library" class="w-5 h-5 text-white"></i>
+          </div>
+          <span class="sidebar-label font-extrabold tracking-tight text-base text-white whitespace-nowrap">
+            NEXUS <span class="text-violet-400">Scholar</span>
+          </span>
+        </div>
+        <button id="collapse-sidebar-btn" type="button" title="Collapse Sidebar" class="hidden lg:flex p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5">
+          <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+        </button>
+        <button id="close-mobile-sidebar" type="button" class="lg:hidden p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/5">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto py-3 px-2.5 space-y-0.5 text-[13px]">
+        <!-- Core -->
+        <p class="sidebar-label px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-widest text-zinc-500">Core</p>
+        <button data-nav="overview" class="nav-btn nav-item-active w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Dashboard Overview</span>
+        </button>
+
+        <!-- People & Roles -->
+        <p class="sidebar-label px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-zinc-500">People &amp; Roles</p>
+        <button data-nav="users" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">User Management</span>
+        </button>
+        <button data-nav="students" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="graduation-cap" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Student Management</span>
+        </button>
+        <button data-nav="faculty" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="book-open-check" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Faculty Management</span>
+        </button>
+        <button data-nav="researchers" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="microscope" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Researcher Management</span>
+        </button>
+        <button data-nav="reviewers" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="user-check" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Reviewer Management</span>
+        </button>
+
+        <!-- Repository & Institutions -->
+        <p class="sidebar-label px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-zinc-500">Repository &amp; Institutions</p>
+        <button data-nav="institutions" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Institution Management</span>
+        </button>
+        <button data-nav="projects" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="folder-kanban" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Research Projects</span>
+        </button>
+        <button data-nav="papers" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Research Papers</span>
+        </button>
+        <button data-nav="submissions" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Submissions &amp; Approval</span>
+          <span id="sidebar-pending-badge" class="sidebar-label ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-400 font-bold">3</span>
+        </button>
+
+        <!-- Insights & Admin -->
+        <p class="sidebar-label px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-zinc-500">Insights &amp; Admin</p>
+        <button data-nav="reports" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Reports &amp; Analytics</span>
+        </button>
+        <button data-nav="notifications" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="bell" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Notifications</span>
+          <span id="sidebar-notif-badge" class="sidebar-label ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300 font-bold">4</span>
+        </button>
+        <button data-nav="settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">System Settings</span>
+        </button>
+        <button data-nav="profile" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl font-medium text-zinc-400 hover:text-white hover:bg-white/5 transition-all">
+          <i data-lucide="user-circle" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Admin Profile</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Logout -->
+      <div class="p-3 border-t border-borderDark shrink-0">
+        <button id="sidebar-logout-btn" type="button"
+          class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-red-500/25 text-xs font-semibold transition-all">
+          <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label">Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Topbar -->
+      <header class="sticky top-0 z-30 h-16 bg-surface/90 backdrop-blur-xl border-b border-borderDark px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 flex-1 max-w-md">
+          <button id="open-mobile-sidebar" type="button" class="lg:hidden p-2 rounded-xl bg-white/5 text-zinc-300 hover:text-white">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="relative flex-1 hidden sm:block">
+            <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="global-search" type="text" placeholder="Search papers, DOIs, ORCID, researchers..."
+              class="w-full pl-10 pr-4 py-2 bg-void border border-borderDark rounded-xl text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none accent-border-focus" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-3.5">
+          <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Repository Live
+          </div>
+
+          <!-- Notification Bell Dropdown -->
+          <div class="relative">
+            <button id="topbar-notif-btn" type="button" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white">
+              <i data-lucide="bell" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+              <span id="topbar-notif-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
+            </button>
+            <div id="topbar-notif-dropdown" class="hidden absolute right-0 mt-2 w-80 glass-card rounded-2xl p-3 shadow-2xl z-50">
+              <div class="flex items-center justify-between px-2 pb-2 border-b border-borderDark">
+                <span class="text-xs font-semibold text-white">Recent Alerts</span>
+                <button onclick="app.switchView('notifications')" class="text-[11px] text-violet-400 hover:text-violet-300 font-medium">View All</button>
+              </div>
+              <div id="topbar-notif-list" class="divide-y divide-borderDark max-h-60 overflow-y-auto mt-1"></div>
+            </div>
+          </div>
+
+          <!-- Profile Trigger -->
+          <button type="button" onclick="app.switchView('profile')" class="flex items-center gap-2.5 pl-1 pr-2.5 py-1 rounded-xl hover:bg-white/5 transition-colors">
+            <div id="topbar-avatar" class="w-8 h-8 rounded-full bg-gradient-to-tr from-red-500 to-violet-600 flex items-center justify-center text-xs font-bold text-white">AD</div>
+            <div class="hidden sm:block text-left">
+              <p id="topbar-user-name" class="text-xs font-semibold text-white leading-tight">Dr. Alex Rivera</p>
+              <p class="text-[10px] text-zinc-400 leading-tight">Super Admin</p>
+            </div>
+          </button>
+        </div>
+      </header>
+
+      <!-- Views Root -->
+      <main id="main-content" class="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto">
+
+        <!-- 1. DASHBOARD OVERVIEW -->
+        <section id="view-overview" class="view-section animate-view space-y-6"></section>
+
+        <!-- 2. USER MANAGEMENT -->
+        <section id="view-users" class="view-section hidden animate-view space-y-6"></section>
+
+        <!-- 3. STUDENT MANAGEMENT -->
+        <section id="view-students" class="view-section hidden animate-view space-y-6"></section>
+
+        <!-- 4. FACULTY MANAGEMENT -->
+        <section id="view-faculty" class="view-section hidden animate-view space-y-6"></section>
+
+        <!-- 5. RESEARCHER MANAGEMENT -->
+        <section id="view-researchers" class="view-section hidden animate-view space-y-6"></section>
+
+        <!-- 6. REVIEWER MANAGEMENT -->
+        <section id="view-reviewers" class="view-section hidden animate-view space-y-6"></section>
+
+        <!-- 7. INSTITUTION MANAGEMENT -->
+        <section id="view-institutions" class="view-section hidden animate-view space-y-6"></section>
+
+        <!-- 8. RESEARCH PROJECT MANAGEMENT -->
+        <section id="view-projects" class="view-section hidden animate-view space-y-6"></section>
+
+        <!-- 9. RESEARCH PAPER MANAGEMENT -->
+        <section id="view-papers" class="view-section hidden animate-view space-y-6"></section>
+
+        <!-- 10. SUBMISSION & APPROVAL MANAGEMENT -->
+        <section id="view-submissions" class="view-section hidden animate-view space-y-6"></section>
+
+        <!-- 11. REPORTS & ANALYTICS -->
+        <section id="view-reports" class="view-section hidden animate-view space-y-6"></section>
+
+        <!-- 12. NOTIFICATIONS -->
+        <section id="view-notifications" class="view-section hidden animate-view space-y-6"></section>
+
+        <!-- 13. SYSTEM SETTINGS -->
+        <section id="view-settings" class="view-section hidden animate-view space-y-6"></section>
+
+        <!-- 14. ADMIN PROFILE -->
+        <section id="view-profile" class="view-section hidden animate-view space-y-6"></section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Generic Reusable Modal -->
+  <div id="generic-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="glass-card w-full max-w-lg rounded-2xl p-6 shadow-2xl animate-view max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4 pb-3 border-b border-borderDark">
+        <h3 id="modal-title" class="text-base sm:text-lg font-bold text-white">Modal Title</h3>
+        <button onclick="app.closeModal()" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION STATE, ROUTER & CONTROLLERS                   -->
+  <!-- ========================================================= -->
+  <script>
+    const app = {
+      charts: {},
+      state: {
+        currentView: 'overview',
+        authMode: 'login',
+        themeAccent: 'red',
+        userSearch: '',
+        userRoleFilter: 'all',
+        submissionTab: 'Pending',
+        notifFilter: 'All',
+        adminProfile: {
+          name: 'Dr. Alex Rivera',
+          email: 'admin@nexus.io',
+          role: 'Super Admin',
+          department: 'Office of Research Computing',
+          orcid: '0000-0002-1825-0097',
+          twoFA: true
+        },
+        users: [
+          { id: 1, name: 'Dr. Maya Lin', email: 'm.lin@mit.edu', role: 'Faculty', status: 'Active', joined: '2025-02-11' },
+          { id: 2, name: 'Arjun Mehta', email: 'a.mehta@iitd.ac.in', role: 'Student', status: 'Active', joined: '2025-08-19' },
+          { id: 3, name: 'Dr. Julian Brooks', email: 'j.brooks@ox.ac.uk', role: 'Researcher', status: 'Active', joined: '2024-11-03' },
+          { id: 4, name: 'Prof. Clara Weber', email: 'c.weber@ethz.ch', role: 'Reviewer', status: 'Active', joined: '2024-06-27' },
+          { id: 5, name: 'Sophia Chen', email: 's.chen@stanford.edu', role: 'Student', status: 'Suspended', joined: '2025-09-01' },
+          { id: 6, name: 'Dr. Alex Rivera', email: 'admin@nexus.io', role: 'Admin', status: 'Active', joined: '2023-01-15' }
+        ],
+        students: [
+          { id: 'STU-2041', name: 'Arjun Mehta', institution: 'IIT Delhi', dept: 'Computer Science', program: 'PhD', papers: 4, status: 'Active' },
+          { id: 'STU-2088', name: 'Sophia Chen', institution: 'Stanford Univ', dept: 'Biomedical Eng', program: 'MSc', papers: 2, status: 'Active' },
+          { id: 'STU-2104', name: 'Liam Patel', institution: 'Univ of Toronto', dept: 'Data Science', program: 'PhD', papers: 5, status: 'Active' },
+          { id: 'STU-2152', name: 'Nadia Hassan', institution: 'Oxford Univ', dept: 'Quantum Physics', program: 'BTech', papers: 1, status: 'Review' }
+        ],
+        faculty: [
+          { id: 'FAC-101', name: 'Dr. Maya Lin', dept: 'Artificial Intelligence', designation: 'Professor', projects: 6, orcid: '0000-0001-5109-3700', status: 'Active' },
+          { id: 'FAC-108', name: 'Dr. Henrik Lind', dept: 'Materials Science', designation: 'Assoc. Prof', projects: 4, orcid: '0000-0002-7345-9122', status: 'Active' },
+          { id: 'FAC-114', name: 'Dr. Priya Nair', dept: 'Genomics', designation: 'Professor', projects: 7, orcid: '0000-0003-2291-4401', status: 'Active' }
+        ],
+        researchers: [
+          { id: 1, name: 'Dr. Julian Brooks', orcid: '0000-0002-9079-593X', hIndex: 34, citations: 4820, pubs: 62, affiliation: 'Oxford Research Lab', verified: true },
+          { id: 2, name: 'Dr. Kenji Sato', orcid: '0000-0001-8842-1190', hIndex: 27, citations: 3190, pubs: 45, affiliation: 'Tokyo Institute', verified: true },
+          { id: 3, name: 'Amara Okafor', orcid: '0000-0003-4110-7721', hIndex: 14, citations: 920, pubs: 19, affiliation: 'Independent', verified: false }
+        ],
+        reviewers: [
+          { id: 1, name: 'Prof. Clara Weber', expertise: 'Machine Learning, NLP', assigned: 5, completed: 28, turnaround: '4.2 days', rating: 4.9, available: true },
+          { id: 2, name: 'Dr. Samuel Ortiz', expertise: 'Cryptography, Web3', assigned: 3, completed: 19, turnaround: '5.1 days', rating: 4.7, available: true },
+          { id: 3, name: 'Dr. Hana Kim', expertise: 'Bioinformatics', assigned: 6, completed: 34, turnaround: '3.8 days', rating: 4.8, available: false }
+        ],
+        institutions: [
+          { id: 1, name: 'Massachusetts Institute of Tech', country: 'USA', type: 'University', verified: true, researchers: 1420, papers: 8410, storage: '4.8 TB' },
+          { id: 2, name: 'ETH Zürich', country: 'Switzerland', type: 'Research Center', verified: true, researchers: 980, papers: 5230, storage: '3.1 TB' },
+          { id: 3, name: 'IIT Madras', country: 'India', type: 'University', verified: true, researchers: 1120, papers: 4890, storage: '2.7 TB' },
+          { id: 4, name: 'University of Oxford', country: 'UK', type: 'University', verified: true, researchers: 1310, papers: 7650, storage: '4.2 TB' }
+        ],
+        projects: [
+          { code: 'PRJ-2026-01', title: 'Neural Climate Forecasting', pi: 'Dr. Maya Lin', inst: 'MIT', funding: '$1,250,000', progress: 78, timeline: '2024–2027', status: 'Active' },
+          { code: 'PRJ-2026-04', title: 'Post-Quantum Ledger Protocols', pi: 'Dr. Samuel Ortiz', inst: 'ETH Zürich', funding: '$840,000', progress: 45, timeline: '2025–2028', status: 'Active' },
+          { code: 'PRJ-2025-19', title: 'Open Genomics Metadata Graph', pi: 'Dr. Priya Nair', inst: 'IIT Madras', funding: '$620,000', progress: 100, timeline: '2023–2025', status: 'Completed' },
+          { code: 'PRJ-2026-09', title: 'Low-Latency Edge Diagnostics', pi: 'Dr. Julian Brooks', inst: 'Oxford', funding: '$410,000', progress: 90, timeline: '2025–2026', status: 'Review' }
+        ],
+        papers: [
+          { doi: '10.1000/nx.2026.014', title: 'Sparse Attention Mechanisms for Climate Grids', authors: 'M. Lin, A. Mehta', domain: 'AI & ML', date: '2026-11-12', access: 'Open Access', citations: 48, status: 'Published', abstract: 'We introduce a sparse spatio-temporal attention architecture reducing compute overhead by 62% on global weather grids.' },
+          { doi: '10.1000/nx.2026.029', title: 'Zero-Knowledge Proofs in Distributed Archives', authors: 'S. Ortiz, C. Weber', domain: 'Cybersecurity', date: '2026-10-04', access: 'Restricted', citations: 21, status: 'Published', abstract: 'A lightweight zk-SNARK construction enabling verifiable provenance for institutional research repositories.' },
+          { doi: '10.1000/nx.2026.041', title: 'Single-Cell RNA Clustering via Graph Diffusion', authors: 'P. Nair, H. Kim', domain: 'Biotech', date: '2026-12-01', access: 'Embargo', citations: 9, status: 'Published', abstract: 'Graph diffusion denoising dramatically improves rare cell-type discovery across noisy multi-omics cohorts.' }
+        ],
+        submissions: [
+          { id: 'SUB-801', title: 'Federated Learning Under Byzantine Drift', author: 'Arjun Mehta', inst: 'IIT Delhi', date: '2026-12-26', status: 'Pending' },
+          { id: 'SUB-802', title: 'Photonic Interconnects for Exascale Nodes', author: 'Dr. Kenji Sato', inst: 'Tokyo Institute', date: '2026-12-25', status: 'Pending' },
+          { id: 'SUB-803', title: 'Semantic Ontologies for OpenAIRE Graphs', author: 'Liam Patel', inst: 'Univ of Toronto', date: '2026-12-24', status: 'Pending' },
+          { id: 'SUB-804', title: 'Quantum Error Mitigation with Tensor Nets', author: 'Nadia Hassan', inst: 'Oxford Univ', date: '2026-12-22', status: 'Under Review' },
+          { id: 'SUB-805', title: 'Bias Auditing in Clinical LLMs', author: 'Sophia Chen', inst: 'Stanford Univ', date: '2026-12-20', status: 'Revision Required' },
+          { id: 'SUB-806', title: 'Cross-Lingual Citation Linking', author: 'Dr. Julian Brooks', inst: 'Oxford Lab', date: '2026-12-18', status: 'Approved' }
+        ],
+        notifications: [
+          { id: 1, type: 'Submissions', title: 'New paper submitted (SUB-801)', desc: 'Arjun Mehta uploaded a manuscript in AI & ML.', time: '5 mins ago', read: false },
+          { id: 2, type: 'Reviews', title: 'Peer review completed', desc: 'Prof. Clara Weber submitted review for SUB-804.', time: '28 mins ago', read: false },
+          { id: 3, type: 'System Alerts', title: 'Storage node at 82% capacity', desc: 'Archive-EU-Central approaching threshold.', time: '2 hours ago', read: false },
+          { id: 4, type: 'Submissions', title: 'DOI minting succeeded', desc: '10.1000/nx.2026.041 registered cleanly.', time: '4 hours ago', read: false },
+          { id: 5, type: 'System Alerts', title: 'Daily ORCID sync completed', desc: '142 researcher profiles updated.', time: 'Yesterday', read: true }
+        ]
+      },
+
+      // ---------- Toast Notification ----------
+      notify(msg, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const map = {
+          success: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+          error: 'border-red-500/40 bg-red-500/15 text-red-300',
+          info: 'border-violet-500/40 bg-violet-500/15 text-violet-300',
+          warn: 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+        };
+        const icon = type === 'error' ? 'alert-circle' : type === 'info' ? 'info' : type === 'warn' ? 'alert-triangle' : 'check-circle-2';
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto glass-card rounded-xl px-4 py-3 border ${map[type] || map.info} flex items-center gap-3 text-xs sm:text-sm font-medium animate-view`;
+        el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+        container.appendChild(el);
+        lucide.createIcons();
+        setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 260); }, 3000);
+      },
+
+      // ---------- Modal Helpers ----------
+      openModal(title, html) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = html;
+        const m = document.getElementById('generic-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        lucide.createIcons();
+      },
+      closeModal() {
+        const m = document.getElementById('generic-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      },
+
+      // ---------- Badge Helpers ----------
+      badgeClass(val) {
+        const s = (val || '').toLowerCase();
+        if (['active', 'approved', 'published', 'verified', 'open access', 'completed', 'available'].includes(s))
+          return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+        if (['pending', 'under review', 'review', 'embargo', 'editor', 'researcher', 'faculty'].includes(s))
+          return 'bg-violet-500/15 text-violet-300 border-violet-500/30';
+        if (['revision required', 'restricted', 'reviewer'].includes(s))
+          return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        return 'bg-red-500/15 text-red-400 border-red-500/30';
+      },
+
+      // ---------- Theme Switcher ----------
+      setAccent(accent) {
+        this.state.themeAccent = accent;
+        document.body.classList.toggle('theme-violet', accent === 'violet');
+        this.renderSettings();
+        this.notify(`Accent theme set to ${accent === 'violet' ? 'Electric Violet' : 'Crimson Red'}.`, 'info');
+      },
+
+      // ---------- View Routing ----------
+      switchView(view) {
+        this.state.currentView = view;
+        document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+        const el = document.getElementById(`view-${view}`);
+        if (el) el.classList.remove('hidden');
+
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.classList.remove('nav-item-active', 'text-white');
+          b.classList.add('text-zinc-400');
+          if (b.dataset.nav === view) {
+            b.classList.add('nav-item-active', 'text-white');
+            b.classList.remove('text-zinc-400');
+          }
+        });
+
+        this.renderView(view);
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
+        lucide.createIcons();
+      },
+
+      renderView(view) {
+        const fnMap = {
+          overview: () => this.renderOverview(),
+          users: () => this.renderUsers(),
+          students: () => this.renderStudents(),
+          faculty: () => this.renderFaculty(),
+          researchers: () => this.renderResearchers(),
+          reviewers: () => this.renderReviewers(),
+          institutions: () => this.renderInstitutions(),
+          projects: () => this.renderProjects(),
+          papers: () => this.renderPapers(),
+          submissions: () => this.renderSubmissions(),
+          reports: () => this.renderReports(),
+          notifications: () => this.renderNotifications(),
+          settings: () => this.renderSettings(),
+          profile: () => this.renderProfile()
+        };
+        if (fnMap[view]) fnMap[view]();
+        this.updateBadges();
+      },
+
+      updateBadges() {
+        const pendingCount = this.state.submissions.filter(s => s.status === 'Pending').length;
+        const unreadCount = this.state.notifications.filter(n => !n.read).length;
+        const pb = document.getElementById('sidebar-pending-badge');
+        const nb = document.getElementById('sidebar-notif-badge');
+        const dot = document.getElementById('topbar-notif-dot');
+        if (pb) pb.textContent = pendingCount;
+        if (nb) nb.textContent = unreadCount;
+        if (dot) dot.classList.toggle('hidden', unreadCount === 0);
+
+        const list = document.getElementById('topbar-notif-list');
+        if (list) {
+          list.innerHTML = this.state.notifications.slice(0, 4).map(n => `
+            <div class="p-2.5 hover:bg-white/5 rounded-lg cursor-pointer" onclick="app.switchView('notifications')">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-medium ${n.read ? 'text-zinc-400' : 'text-white'} truncate">${n.title}</p>
+                ${n.read ? '' : '<span class="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0"></span>'}
+              </div>
+              <p class="text-[11px] text-zinc-500 mt-0.5 truncate">${n.desc}</p>
+            </div>
+          `).join('');
+        }
+      },
+
+      destroyChart(key) {
+        if (this.charts[key]) { this.charts[key].destroy(); delete this.charts[key]; }
+      },
+
+      // ---------- 1. OVERVIEW ----------
+      renderOverview() {
+        const pending = this.state.submissions.filter(s => s.status === 'Pending').length;
+        document.getElementById('view-overview').innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Dashboard Overview</h2>
+              <p class="text-xs sm:text-sm text-zinc-400 mt-1">Unified telemetry across research records, users, and institutional approvals.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="app.exportCSV()" class="px-3.5 py-2 rounded-xl bg-surfaceLight hover:bg-white/10 border border-borderDark text-xs font-semibold text-zinc-200 flex items-center gap-2">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+              </button>
+              <button onclick="app.switchView('submissions')" class="btn-accent px-3.5 py-2 rounded-xl text-xs font-semibold text-white flex items-center gap-2">
+                <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i> Review Queue (${pending})
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            ${this.kpiCard('Total Users', '18,420', '+12.4% this quarter', 'users', 'violet')}
+            ${this.kpiCard('Published Papers', '26,184', '+418 this month', 'file-text', 'red')}
+            ${this.kpiCard('Pending Approvals', String(pending), 'Awaiting admin action', 'clock', 'red')}
+            ${this.kpiCard('Active Institutions', String(this.state.institutions.length + 142), '100% verified partners', 'building-2', 'violet')}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="glass-card rounded-2xl p-5 lg:col-span-2">
+              <h3 class="text-sm sm:text-base font-semibold text-white">Submissions &amp; Approvals</h3>
+              <p class="text-xs text-zinc-400 mb-4">Monthly manuscript intake vs. approved publications</p>
+              <div class="relative h-64 w-full"><canvas id="ovAreaChart"></canvas></div>
+            </div>
+            <div class="glass-card rounded-2xl p-5">
+              <h3 class="text-sm sm:text-base font-semibold text-white">Research Domains</h3>
+              <p class="text-xs text-zinc-400 mb-4">Share of indexed papers</p>
+              <div class="relative h-64 w-full"><canvas id="ovDoughnutChart"></canvas></div>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-base font-semibold text-white">Recent Submissions</h3>
+              <button onclick="app.switchView('submissions')" class="text-xs text-violet-400 hover:text-violet-300 font-medium">Manage Queue →</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left min-w-[640px]">
+                <thead><tr class="border-b border-borderDark text-[11px] uppercase tracking-wider text-zinc-500">
+                  <th class="pb-3">ID</th><th class="pb-3">Manuscript Title</th><th class="pb-3">Author</th><th class="pb-3">Date</th><th class="pb-3">Status</th>
+                </tr></thead>
+                <tbody class="divide-y divide-borderDark text-sm">
+                  ${this.state.submissions.slice(0, 4).map(s => `
+                    <tr class="hover:bg-white/[0.03]">
+                      <td class="py-3 font-mono text-xs text-zinc-300">${s.id}</td>
+                      <td class="py-3 font-medium text-white">${s.title}</td>
+                      <td class="py-3 text-zinc-400">${s.author}</td>
+                      <td class="py-3 text-xs text-zinc-500">${s.date}</td>
+                      <td class="py-3"><span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${this.badgeClass(s.status)}">${s.status}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        setTimeout(() => {
+          this.destroyChart('ovArea');
+          this.destroyChart('ovDoughnut');
+          const c1 = document.getElementById('ovAreaChart');
+          if (c1) {
+            const ctx = c1.getContext('2d');
+            const gV = ctx.createLinearGradient(0, 0, 0, 260);
+            gV.addColorStop(0, 'rgba(139,92,246,0.35)'); gV.addColorStop(1, 'rgba(139,92,246,0)');
+            const gR = ctx.createLinearGradient(0, 0, 0, 260);
+            gR.addColorStop(0, 'rgba(239,68,68,0.28)'); gR.addColorStop(1, 'rgba(239,68,68,0)');
+            this.charts.ovArea = new Chart(ctx, {
+              type: 'line',
+              data: {
+                labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+                datasets: [
+                  { label: 'Submissions', data: [180,210,240,225,290,310,285,340,360,390,415,442], borderColor: '#8b5cf6', backgroundColor: gV, fill: true, tension: 0.4, borderWidth: 2.5 },
+                  { label: 'Approved', data: [120,145,162,158,205,230,215,260,280,295,318,350], borderColor: '#ef4444', backgroundColor: gR, fill: true, tension: 0.4, borderWidth: 2.5 }
+                ]
+              },
+              options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: '#a1a1aa' } } },
+                scales: {
+                  x: { ticks: { color: '#71717a' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                  y: { ticks: { color: '#71717a' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+                }
+              }
+            });
+          }
+          const c2 = document.getElementById('ovDoughnutChart');
+          if (c2) {
+            this.charts.ovDoughnut = new Chart(c2, {
+              type: 'doughnut',
+              data: {
+                labels: ['AI & ML', 'Biotech', 'Physics', 'Cybersec', 'Climate'],
+                datasets: [{ data: [34, 22, 16, 15, 13], backgroundColor: ['#8b5cf6', '#ef4444', '#6d28d9', '#dc2626', '#3f3f46'], borderWidth: 0 }]
+              },
+              options: { responsive: true, maintainAspectRatio: false, cutout: '66%', plugins: { legend: { position: 'bottom', labels: { color: '#a1a1aa', boxWidth: 10, font: { size: 11 } } } } }
+            });
+          }
+        }, 30);
+      },
+
+      kpiCard(label, value, sub, icon, color) {
+        const iconBg = color === 'red' ? 'bg-red-500/15 text-red-400' : 'bg-violet-500/15 text-violet-400';
+        return `
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="text-xs font-medium text-zinc-400">${label}</p>
+                <h3 class="text-2xl sm:text-3xl font-bold text-white mt-2">${value}</h3>
+              </div>
+              <div class="p-2.5 rounded-xl ${iconBg}"><i data-lucide="${icon}" class="w-5 h-5"></i></div>
+            </div>
+            <p class="text-xs text-zinc-500 mt-3">${sub}</p>
+          </div>
+        `;
+      },
+
+      // ---------- 2. USER MANAGEMENT ----------
+      renderUsers() {
+        const filtered = this.state.users.filter(u => {
+          const r = this.state.userRoleFilter === 'all' || u.role === this.state.userRoleFilter;
+          const q = u.name.toLowerCase().includes(this.state.userSearch.toLowerCase()) || u.email.toLowerCase().includes(this.state.userSearch.toLowerCase());
+          return r && q;
+        });
+        document.getElementById('view-users').innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-white">User Management</h2>
+              <p class="text-xs sm:text-sm text-zinc-400 mt-1">Manage all platform accounts across Student, Faculty, Researcher, Reviewer, and Admin roles.</p>
+            </div>
+            <button onclick="app.openAddUserModal()" class="btn-accent px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-2"><i data-lucide="user-plus" class="w-4 h-4"></i> Add User</button>
+          </div>
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex flex-col sm:flex-row gap-3 mb-4">
+              <input value="${this.state.userSearch}" oninput="app.state.userSearch=this.value; app.renderUsers();" placeholder="Search name or email..." class="flex-1 max-w-sm px-3.5 py-2 bg-void border border-borderDark rounded-xl text-xs sm:text-sm text-white focus:outline-none accent-border-focus" />
+              <select onchange="app.state.userRoleFilter=this.value; app.renderUsers();" class="px-3.5 py-2 bg-void border border-borderDark rounded-xl text-xs sm:text-sm text-zinc-200 focus:outline-none accent-border-focus">
+                ${['all','Student','Faculty','Researcher','Reviewer','Admin'].map(r => `<option value="${r}" ${this.state.userRoleFilter===r?'selected':''}>${r==='all'?'All Roles':r}</option>`).join('')}
+              </select>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left min-w-[680px]">
+                <thead><tr class="border-b border-borderDark text-[11px] uppercase tracking-wider text-zinc-500">
+                  <th class="pb-3">User</th><th class="pb-3">Role</th><th class="pb-3">Status</th><th class="pb-3">Joined</th><th class="pb-3 text-right">Actions</th>
+                </tr></thead>
+                <tbody class="divide-y divide-borderDark text-sm">
+                  ${filtered.map(u => `
+                    <tr class="hover:bg-white/[0.03]">
+                      <td class="py-3"><p class="font-semibold text-white">${u.name}</p><p class="text-xs text-zinc-500">${u.email}</p></td>
+                      <td class="py-3"><span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${this.badgeClass(u.role)}">${u.role}</span></td>
+                      <td class="py-3"><span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${this.badgeClass(u.status)}">${u.status}</span></td>
+                      <td class="py-3 text-xs text-zinc-400">${u.joined}</td>
+                      <td class="py-3 text-right space-x-2">
+                        <button onclick="app.toggleUser(${u.id})" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-zinc-200">${u.status==='Active'?'Suspend':'Activate'}</button>
+                        <button onclick="app.deleteUser(${u.id})" class="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-xs text-red-400">Delete</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+      },
+      toggleUser(id) {
+        const u = this.state.users.find(x => x.id === id);
+        if (u) { u.status = u.status === 'Active' ? 'Suspended' : 'Active'; this.renderUsers(); this.notify(`${u.name} is now ${u.status}.`, u.status==='Active'?'success':'warn'); }
+      },
+      deleteUser(id) {
+        this.state.users = this.state.users.filter(x => x.id !== id);
+        this.renderUsers();
+        this.notify('User account removed.', 'error');
+      },
+      openAddUserModal() {
+        this.openModal('Add New User', `
+          <form onsubmit="app.saveNewUser(event)" class="space-y-3.5">
+            <input id="m-u-name" required placeholder="Full Name" class="w-full px-3.5 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white focus:outline-none accent-border-focus" />
+            <input id="m-u-email" type="email" required placeholder="Email Address" class="w-full px-3.5 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white focus:outline-none accent-border-focus" />
+            <select id="m-u-role" class="w-full px-3.5 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white focus:outline-none accent-border-focus">
+              <option>Student</option><option>Faculty</option><option>Researcher</option><option>Reviewer</option><option>Admin</option>
+            </select>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-sm text-zinc-300">Cancel</button>
+              <button type="submit" class="btn-accent px-4 py-2 rounded-xl text-sm font-semibold text-white">Create User</button>
+            </div>
+          </form>
+        `);
+      },
+      saveNewUser(e) {
+        e.preventDefault();
+        this.state.users.unshift({
+          id: Date.now(), name: document.getElementById('m-u-name').value.trim(),
+          email: document.getElementById('m-u-email').value.trim(),
+          role: document.getElementById('m-u-role').value, status: 'Active', joined: '2026-12-27'
+        });
+        this.closeModal(); this.renderUsers(); this.notify('New user added successfully.', 'success');
+      },
+
+      // ---------- 3. STUDENT MANAGEMENT ----------
+      renderStudents() {
+        document.getElementById('view-students').innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div><h2 class="text-xl sm:text-2xl font-bold text-white">Student Management</h2><p class="text-xs sm:text-sm text-zinc-400 mt-1">Directory of PhD, MSc, and BTech student contributors.</p></div>
+            <button onclick="app.openAddStudentModal()" class="btn-accent px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Add Student</button>
+          </div>
+          <div class="glass-card rounded-2xl p-5 overflow-x-auto">
+            <table class="w-full text-left min-w-[700px]">
+              <thead><tr class="border-b border-borderDark text-[11px] uppercase tracking-wider text-zinc-500">
+                <th class="pb-3">Student ID</th><th class="pb-3">Name</th><th class="pb-3">Institution</th><th class="pb-3">Department</th><th class="pb-3">Program</th><th class="pb-3">Papers</th><th class="pb-3">Status</th>
+              </tr></thead>
+              <tbody class="divide-y divide-borderDark text-sm">
+                ${this.state.students.map(s => `
+                  <tr class="hover:bg-white/[0.03]">
+                    <td class="py-3 font-mono text-xs text-violet-300">${s.id}</td>
+                    <td class="py-3 font-semibold text-white">${s.name}</td>
+                    <td class="py-3 text-zinc-300">${s.institution}</td>
+                    <td class="py-3 text-zinc-400">${s.dept}</td>
+                    <td class="py-3"><span class="px-2 py-0.5 rounded-lg bg-white/5 text-xs text-zinc-200">${s.program}</span></td>
+                    <td class="py-3 font-semibold text-white">${s.papers}</td>
+                    <td class="py-3"><span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${this.badgeClass(s.status)}">${s.status}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      },
+      openAddStudentModal() {
+        this.openModal('Add Student', `
+          <form onsubmit="app.saveStudent(event)" class="space-y-3">
+            <input id="st-name" required placeholder="Student Name" class="w-full px-3.5 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white" />
+            <input id="st-inst" required placeholder="Institution" class="w-full px-3.5 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white" />
+            <input id="st-dept" required placeholder="Department" class="w-full px-3.5 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white" />
+            <select id="st-prog" class="w-full px-3.5 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white"><option>PhD</option><option>MSc</option><option>BTech</option></select>
+            <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-sm">Cancel</button><button type="submit" class="btn-accent px-4 py-2 rounded-xl text-sm font-semibold text-white">Save</button></div>
+          </form>
+        `);
+      },
+      saveStudent(e) {
+        e.preventDefault();
+        this.state.students.unshift({ id: 'STU-' + Math.floor(2200 + Math.random()*700), name: document.getElementById('st-name').value, institution: document.getElementById('st-inst').value, dept: document.getElementById('st-dept').value, program: document.getElementById('st-prog').value, papers: 0, status: 'Active' });
+        this.closeModal(); this.renderStudents(); this.notify('Student added to directory.', 'success');
+      },
+
+      // ---------- 4. FACULTY MANAGEMENT ----------
+      renderFaculty() {
+        document.getElementById('view-faculty').innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div><h2 class="text-xl sm:text-2xl font-bold text-white">Faculty Management</h2><p class="text-xs sm:text-sm text-zinc-400 mt-1">Supervisors, professors, and department leads with verified ORCID iDs.</p></div>
+            <button onclick="app.openAddFacultyModal()" class="btn-accent px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Add Faculty</button>
+          </div>
+          <div class="glass-card rounded-2xl p-5 overflow-x-auto">
+            <table class="w-full text-left min-w-[700px]">
+              <thead><tr class="border-b border-borderDark text-[11px] uppercase tracking-wider text-zinc-500">
+                <th class="pb-3">Faculty ID</th><th class="pb-3">Name</th><th class="pb-3">Department</th><th class="pb-3">Designation</th><th class="pb-3">Projects</th><th class="pb-3">ORCID iD</th><th class="pb-3">Status</th>
+              </tr></thead>
+              <tbody class="divide-y divide-borderDark text-sm">
+                ${this.state.faculty.map(f => `
+                  <tr class="hover:bg-white/[0.03]">
+                    <td class="py-3 font-mono text-xs text-red-400">${f.id}</td>
+                    <td class="py-3 font-semibold text-white">${f.name}</td>
+                    <td class="py-3 text-zinc-300">${f.dept}</td>
+                    <td class="py-3 text-zinc-400">${f.designation}</td>
+                    <td class="py-3 font-semibold text-white">${f.projects}</td>
+                    <td class="py-3 font-mono text-xs text-violet-300">${f.orcid}</td>
+                    <td class="py-3"><span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${this.badgeClass(f.status)}">${f.status}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      },
+      openAddFacultyModal() {
+        this.openModal('Add Faculty Member', `
+          <form onsubmit="app.saveFaculty(event)" class="space-y-3">
+            <input id="fa-name" required placeholder="Dr. Name" class="w-full px-3.5 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white" />
+            <input id="fa-dept" required placeholder="Department" class="w-full px-3.5 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white" />
+            <select id="fa-desig" class="w-full px-3.5 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white"><option>Professor</option><option>Assoc. Prof</option><option>Asst. Prof</option></select>
+            <input id="fa-orcid" required placeholder="0000-0002-XXXX-XXXX" class="w-full px-3.5 py-2.5 bg-void border border-borderDark rounded-xl text-sm text-white" />
+            <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="app.closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-sm">Cancel</button><button type="submit" class="btn-accent px-4 py-2 rounded-xl text-sm font-semibold text-white">Save</button></div>
+          </form>
+        `);
+      },
+      saveFaculty(e) {
+        e.preventDefault();
+        this.state.faculty.unshift({ id: 'FAC-' + Math.floor(120+Math.random()*80), name: document.getElementById('fa-name').value, dept: document.getElementById('fa-dept').value, designation: document.getElementById('fa-desig').value, projects: 1, orcid: document.getElementById('fa-orcid').value, status: 'Active' });
+        this.closeModal(); this.renderFaculty(); this.notify('Faculty member added.', 'success');
+      },
+
+      // ---------- 5. RESEARCHER MANAGEMENT ----------
+      renderResearchers() {
+        document.getElementById('view-researchers').innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div><h2 class="text-xl sm:text-2xl font-bold text-white">Researcher Management</h2><p class="text-xs sm:text-sm text-zinc-400 mt-1">Independent &amp; institutional researchers with ORCID verification and impact metrics.</p></div>
+            <button onclick="app.notify('ORCID sync triggered across directory.', 'info')" class="btn-accent px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-2"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Sync ORCID</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${this.state.researchers.map(r => `
+              <div class="glass-card rounded-2xl p-5 flex flex-col gap-4">
+                <div class="flex items-start justify-between">
+                  <div>
+                    <h3 class="font-bold text-white flex items-center gap-1.5">${r.name} ${r.verified?'<i data-lucide="badge-check" class="w-4 h-4 text-violet-400"></i>':''}</h3>
+                    <p class="text-xs text-zinc-400">${r.affiliation}</p>
+                    <p class="text-[11px] font-mono text-violet-300 mt-1">ORCID: ${r.orcid}</p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${r.verified?this.badgeClass('Verified'):this.badgeClass('Pending')}">${r.verified?'Verified':'Unverified'}</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 pt-3 border-t border-borderDark text-center">
+                  <div><p class="text-[10px] text-zinc-500">H-Index</p><p class="text-base font-bold text-white">${r.hIndex}</p></div>
+                  <div><p class="text-[10px] text-zinc-500">Citations</p><p class="text-base font-bold text-violet-400">${r.citations.toLocaleString()}</p></div>
+                  <div><p class="text-[10px] text-zinc-500">Papers</p><p class="text-base font-bold text-red-400">${r.pubs}</p></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      },
+
+      // ---------- 6. REVIEWER MANAGEMENT ----------
+      renderReviewers() {
+        document.getElementById('view-reviewers').innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div><h2 class="text-xl sm:text-2xl font-bold text-white">Reviewer Management</h2><p class="text-xs sm:text-sm text-zinc-400 mt-1">Peer reviewers, turnaround performance, and manuscript assignments.</p></div>
+            <button onclick="app.notify('Paper assignment modal ready.', 'info')" class="btn-accent px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-2"><i data-lucide="user-check" class="w-4 h-4"></i> Assign Paper</button>
+          </div>
+          <div class="glass-card rounded-2xl p-5 overflow-x-auto">
+            <table class="w-full text-left min-w-[700px]">
+              <thead><tr class="border-b border-borderDark text-[11px] uppercase tracking-wider text-zinc-500">
+                <th class="pb-3">Reviewer</th><th class="pb-3">Expertise</th><th class="pb-3">Assigned</th><th class="pb-3">Completed</th><th class="pb-3">Avg. Time</th><th class="pb-3">Rating</th><th class="pb-3">Status</th>
+              </tr></thead>
+              <tbody class="divide-y divide-borderDark text-sm">
+                ${this.state.reviewers.map(r => `
+                  <tr class="hover:bg-white/[0.03]">
+                    <td class="py-3 font-semibold text-white">${r.name}</td>
+                    <td class="py-3 text-xs text-zinc-300">${r.expertise}</td>
+                    <td class="py-3 text-white font-medium">${r.assigned}</td>
+                    <td class="py-3 text-violet-300 font-semibold">${r.completed}</td>
+                    <td class="py-3 text-zinc-400 text-xs">${r.turnaround}</td>
+                    <td class="py-3 text-amber-400 font-semibold">★ ${r.rating}</td>
+                    <td class="py-3"><span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${r.available?this.badgeClass('Available'):this.badgeClass('Restricted')}">${r.available?'Available':'At Capacity'}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      },
+
+      // ---------- 7. INSTITUTION MANAGEMENT ----------
+      renderInstitutions() {
+        document.getElementById('view-institutions').innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div><h2 class="text-xl sm:text-2xl font-bold text-white">Institution Management</h2><p class="text-xs sm:text-sm text-zinc-400 mt-1">Partner universities, research centers, and storage quotas.</p></div>
+            <button onclick="app.notify('Institution onboarding request created.', 'success')" class="btn-accent px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-2"><i data-lucide="building-2" class="w-4 h-4"></i> Add Institution</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${this.state.institutions.map(i => `
+              <div class="glass-card rounded-2xl p-5 space-y-3">
+                <div class="flex items-start justify-between">
+                  <div>
+                    <h3 class="font-bold text-white flex items-center gap-2">${i.name} <i data-lucide="badge-check" class="w-4 h-4 text-emerald-400"></i></h3>
+                    <p class="text-xs text-zinc-400">${i.country} • ${i.type}</p>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${this.badgeClass('Verified')}">Verified</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 pt-3 border-t border-borderDark text-center">
+                  <div><p class="text-[10px] text-zinc-500">Researchers</p><p class="text-sm font-bold text-white">${i.researchers.toLocaleString()}</p></div>
+                  <div><p class="text-[10px] text-zinc-500">Papers</p><p class="text-sm font-bold text-violet-400">${i.papers.toLocaleString()}</p></div>
+                  <div><p class="text-[10px] text-zinc-500">Storage</p><p class="text-sm font-bold text-red-400">${i.storage}</p></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      },
+
+      // ---------- 8. RESEARCH PROJECT MANAGEMENT ----------
+      renderProjects() {
+        document.getElementById('view-projects').innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div><h2 class="text-xl sm:text-2xl font-bold text-white">Research Project Management</h2><p class="text-xs sm:text-sm text-zinc-400 mt-1">Track funded grants, timelines, principal investigators, and deliverables.</p></div>
+            <button onclick="app.notify('New grant project draft initialized.', 'info')" class="btn-accent px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Create Project</button>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            ${this.state.projects.map(p => `
+              <div class="glass-card rounded-2xl p-5 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="font-mono text-[11px] text-violet-400">${p.code}</span>
+                    <h3 class="text-base font-bold text-white mt-0.5">${p.title}</h3>
+                    <p class="text-xs text-zinc-400 mt-0.5">PI: ${p.pi} • ${p.inst}</p>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${this.badgeClass(p.status)}">${p.status}</span>
+                </div>
+                <div class="flex items-center justify-between text-xs text-zinc-400 pt-1">
+                  <span>Funding: <strong class="text-white">${p.funding}</strong></span>
+                  <span>${p.timeline}</span>
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] mb-1"><span class="text-zinc-500">Completion</span><span class="text-white font-semibold">${p.progress}%</span></div>
+                  <div class="h-2 rounded-full bg-void overflow-hidden"><div class="h-full accent-bar rounded-full" style="width:${p.progress}%"></div></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      },
+
+      // ---------- 9. RESEARCH PAPER MANAGEMENT ----------
+      renderPapers() {
+        document.getElementById('view-papers').innerHTML = `
+          <div><h2 class="text-xl sm:text-2xl font-bold text-white">Research Paper Management</h2><p class="text-xs sm:text-sm text-zinc-400 mt-1">Central repository of published manuscripts, DOIs, and access policies.</p></div>
+          <div class="glass-card rounded-2xl p-5 overflow-x-auto">
+            <table class="w-full text-left min-w-[760px]">
+              <thead><tr class="border-b border-borderDark text-[11px] uppercase tracking-wider text-zinc-500">
+                <th class="pb-3">DOI</th><th class="pb-3">Title &amp; Authors</th><th class="pb-3">Domain</th><th class="pb-3">Access</th><th class="pb-3">Citations</th><th class="pb-3 text-right">Metadata</th>
+              </tr></thead>
+              <tbody class="divide-y divide-borderDark text-sm">
+                ${this.state.papers.map((p, idx) => `
+                  <tr class="hover:bg-white/[0.03]">
+                    <td class="py-3 font-mono text-xs text-violet-300">${p.doi}</td>
+                    <td class="py-3"><p class="font-semibold text-white">${p.title}</p><p class="text-xs text-zinc-500">${p.authors} • ${p.date}</p></td>
+                    <td class="py-3 text-zinc-300 text-xs">${p.domain}</td>
+                    <td class="py-3"><span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${this.badgeClass(p.access)}">${p.access}</span></td>
+                    <td class="py-3 font-bold text-white">${p.citations}</td>
+                    <td class="py-3 text-right"><button onclick="app.viewPaperMeta(${idx})" class="px-3 py-1 rounded-lg bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 text-xs font-medium">View</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      },
+      viewPaperMeta(idx) {
+        const p = this.state.papers[idx];
+        this.openModal('Paper Metadata Record', `
+          <div class="space-y-3 text-sm">
+            <div><p class="text-[11px] text-zinc-500 uppercase">Title</p><p class="font-bold text-white">${p.title}</p></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><p class="text-[11px] text-zinc-500 uppercase">DOI</p><p class="font-mono text-xs text-violet-300">${p.doi}</p></div>
+              <div><p class="text-[11px] text-zinc-500 uppercase">Access</p><p class="text-white">${p.access}</p></div>
+            </div>
+            <div><p class="text-[11px] text-zinc-500 uppercase">Authors</p><p class="text-zinc-300">${p.authors}</p></div>
+            <div><p class="text-[11px] text-zinc-500 uppercase">Abstract</p><p class="text-zinc-400 text-xs leading-relaxed">${p.abstract}</p></div>
+            <div class="flex justify-end pt-2"><button onclick="app.closeModal()" class="btn-accent px-4 py-2 rounded-xl text-xs font-semibold text-white">Close</button></div>
+          </div>
+        `);
+      },
+
+      // ---------- 10. SUBMISSION & APPROVAL MANAGEMENT ----------
+      renderSubmissions() {
+        const tabs = ['Pending', 'Under Review', 'Revision Required', 'Approved', 'Rejected'];
+        const list = this.state.submissions.filter(s => s.status === this.state.submissionTab);
+        document.getElementById('view-submissions').innerHTML = `
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">Submission &amp; Approval Management</h2>
+            <p class="text-xs sm:text-sm text-zinc-400 mt-1">Interactive editorial moderation queue for incoming manuscripts.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 p-1.5 bg-surface rounded-2xl border border-borderDark w-fit">
+            ${tabs.map(t => {
+              const cnt = this.state.submissions.filter(s => s.status === t).length;
+              const active = this.state.submissionTab === t;
+              return `<button onclick="app.state.submissionTab='${t}'; app.renderSubmissions();" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${active ? 'bg-gradient-to-r from-red-600 to-violet-600 text-white shadow' : 'text-zinc-400 hover:text-white'}">${t} (${cnt})</button>`;
+            }).join('')}
+          </div>
+          <div class="space-y-3">
+            ${list.length ? list.map(s => `
+              <div class="glass-card rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="font-mono text-xs text-violet-400">${s.id}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${this.badgeClass(s.status)}">${s.status}</span>
+                  </div>
+                  <h3 class="text-base font-bold text-white">${s.title}</h3>
+                  <p class="text-xs text-zinc-400 mt-0.5">${s.author} • ${s.inst} • Submitted ${s.date}</p>
+                </div>
+                <div class="flex flex-wrap gap-2 shrink-0">
+                  <button onclick="app.updateSubmission('${s.id}','Approved')" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">Approve</button>
+                  <button onclick="app.updateSubmission('${s.id}','Revision Required')" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold">Request Revision</button>
+                  <button onclick="app.updateSubmission('${s.id}','Rejected')" class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-400 text-xs font-semibold">Reject</button>
+                </div>
+              </div>
+            `).join('') : `<div class="glass-card rounded-2xl p-10 text-center text-sm text-zinc-500">No submissions currently in "${this.state.submissionTab}".</div>`}
+          </div>
+        `;
+      },
+      updateSubmission(id, newStatus) {
+        const s = this.state.submissions.find(x => x.id === id);
+        if (s) {
+          s.status = newStatus;
+          this.renderSubmissions();
+          this.updateBadges();
+          this.notify(`${id} marked as ${newStatus}.`, newStatus==='Approved'?'success':newStatus==='Rejected'?'error':'warn');
+        }
+      },
+
+      // ---------- 11. REPORTS & ANALYTICS ----------
+      renderReports() {
+        document.getElementById('view-reports').innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div><h2 class="text-xl sm:text-2xl font-bold text-white">Reports &amp; Analytics</h2><p class="text-xs sm:text-sm text-zinc-400 mt-1">Exportable institutional performance reports and open-access metrics.</p></div>
+            <button onclick="app.exportCSV()" class="btn-accent px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-2"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Report (CSV)</button>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="glass-card rounded-2xl p-5">
+              <h3 class="text-sm font-semibold text-white mb-4">Monthly Submissions vs. Publications</h3>
+              <div class="relative h-64 w-full"><canvas id="repBarChart"></canvas></div>
+            </div>
+            <div class="glass-card rounded-2xl p-5">
+              <h3 class="text-sm font-semibold text-white mb-4">Access Type Distribution</h3>
+              <div class="relative h-64 w-full"><canvas id="repPieChart"></canvas></div>
+            </div>
+          </div>
+          <div class="glass-card rounded-2xl p-5">
+            <h3 class="text-sm font-semibold text-white mb-4">Top Contributing Institutions</h3>
+            <div class="relative h-64 w-full"><canvas id="repInstChart"></canvas></div>
+          </div>
+        `;
+        setTimeout(() => {
+          ['repBar','repPie','repInst'].forEach(k => this.destroyChart(k));
+          const b = document.getElementById('repBarChart');
+          if (b) this.charts.repBar = new Chart(b, {
+            type: 'bar',
+            data: {
+              labels: ['Jul','Aug','Sep','Oct','Nov','Dec'],
+              datasets: [
+                { label: 'Submissions', data: [285,340,360,390,415,442], backgroundColor: '#8b5cf6', borderRadius: 6 },
+                { label: 'Published', data: [210,255,270,290,310,348], backgroundColor: '#ef4444', borderRadius: 6 }
+              ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#a1a1aa' } } }, scales: { x: { ticks: { color: '#71717a' }, grid: { display: false } }, y: { ticks: { color: '#71717a' }, grid: { color: 'rgba(255,255,255,0.04)' } } } }
+          });
+          const p = document.getElementById('repPieChart');
+          if (p) this.charts.repPie = new Chart(p, {
+            type: 'pie',
+            data: { labels: ['Open Access (72%)', 'Restricted (18%)', 'Embargo (10%)'], datasets: [{ data: [72, 18, 10], backgroundColor: ['#8b5cf6', '#ef4444', '#52525b'], borderWidth: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#a1a1aa' } } } }
+          });
+          const i = document.getElementById('repInstChart');
+          if (i) this.charts.repInst = new Chart(i, {
+            type: 'bar',
+            data: { labels: ['MIT', 'Oxford', 'ETH Zürich', 'IIT Madras', 'Stanford'], datasets: [{ label: 'Indexed Papers', data: [8410, 7650, 5230, 4890, 4420], backgroundColor: ['#8b5cf6', '#ef4444', '#7c3aed', '#dc2626', '#a78bfa'], borderRadius: 6 }] },
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#71717a' }, grid: { color: 'rgba(255,255,255,0.04)' } }, y: { ticks: { color: '#e4e4e7' }, grid: { display: false } } } }
+          });
+        }, 30);
+      },
+
+      exportCSV() {
+        const rows = [['DOI','Title','Authors','Domain','Access','Citations'], ...this.state.papers.map(p => [p.doi, `"${p.title}"`, `"${p.authors}"`, p.domain, p.access, p.citations])];
+        const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'nexus_scholar_report.csv'; a.click(); URL.revokeObjectURL(url);
+        this.notify('Repository report exported to CSV.', 'success');
+      },
+
+      // ---------- 12. NOTIFICATIONS ----------
+      renderNotifications() {
+        const filters = ['All', 'Submissions', 'Reviews', 'System Alerts', 'Unread'];
+        const list = this.state.notifications.filter(n => {
+          if (this.state.notifFilter === 'All') return true;
+          if (this.state.notifFilter === 'Unread') return !n.read;
+          return n.type === this.state.notifFilter;
+        });
+        document.getElementById('view-notifications').innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div><h2 class="text-xl sm:text-2xl font-bold text-white">Notifications</h2><p class="text-xs sm:text-sm text-zinc-400 mt-1">Submissions, peer reviews, and repository system alerts.</p></div>
+            <button onclick="app.markAllRead()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-borderDark text-xs font-semibold text-white">Mark all as read</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${filters.map(f => `<button onclick="app.state.notifFilter='${f}'; app.renderNotifications();" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${this.state.notifFilter===f?'btn-accent text-white':'bg-surface border border-borderDark text-zinc-400 hover:text-white'}">${f}</button>`).join('')}
+          </div>
+          <div class="space-y-2.5">
+            ${list.map(n => `
+              <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-4 ${n.read?'opacity-65':''}">
+                <div class="flex items-start gap-3">
+                  <span class="w-2 h-2 rounded-full mt-2 shrink-0 ${n.read?'bg-zinc-600':'bg-red-500'}"></span>
+                  <div>
+                    <p class="text-sm font-semibold text-white">${n.title}</p>
+                    <p class="text-xs text-zinc-400 mt-0.5">${n.desc}</p>
+                    <p class="text-[11px] text-zinc-500 mt-1">${n.type} • ${n.time}</p>
+                  </div>
+                </div>
+                <button onclick="app.toggleRead(${n.id})" class="px-3 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-zinc-300 shrink-0">${n.read?'Unread':'Mark Read'}</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      },
+      markAllRead() { this.state.notifications.forEach(n => n.read = true); this.renderNotifications(); this.updateBadges(); this.notify('All notifications marked as read.', 'info'); },
+      toggleRead(id) { const n = this.state.notifications.find(x => x.id === id); if (n) { n.read = !n.read; this.renderNotifications(); this.updateBadges(); } },
+
+      // ---------- 13. SYSTEM SETTINGS ----------
+      renderSettings() {
+        const isViolet = this.state.themeAccent === 'violet';
+        document.getElementById('view-settings').innerHTML = `
+          <div><h2 class="text-xl sm:text-2xl font-bold text-white">System Settings</h2><p class="text-xs sm:text-sm text-zinc-400 mt-1">Configure theme accents, SSO/ORCID auth, storage APIs, and workflow rules.</p></div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="glass-card rounded-2xl p-6 space-y-4">
+              <h3 class="text-sm font-bold text-white border-b border-borderDark pb-3">Accent Theme Switcher</h3>
+              <div class="grid grid-cols-2 gap-3">
+                <button onclick="app.setAccent('red')" class="p-4 rounded-xl border-2 text-left transition-all ${!isViolet?'border-red-500 bg-red-500/10':'border-borderDark bg-void'}">
+                  <div class="w-6 h-6 rounded-full bg-red-500 mb-2"></div>
+                  <p class="text-sm font-semibold text-white">Crimson Red</p><p class="text-[11px] text-zinc-400">Primary red accent</p>
+                </button>
+                <button onclick="app.setAccent('violet')" class="p-4 rounded-xl border-2 text-left transition-all ${isViolet?'border-violet-500 bg-violet-500/10':'border-borderDark bg-void'}">
+                  <div class="w-6 h-6 rounded-full bg-violet-500 mb-2"></div>
+                  <p class="text-sm font-semibold text-white">Electric Violet</p><p class="text-[11px] text-zinc-400">Primary violet accent</p>
+                </button>
+              </div>
+            </div>
+            <div class="glass-card rounded-2xl p-6 space-y-4">
+              <h3 class="text-sm font-bold text-white border-b border-borderDark pb-3">Authentication &amp; ORCID / SSO</h3>
+              <label class="flex items-center justify-between text-sm"><span>Enable ORCID OAuth Login</span><input type="checkbox" checked class="w-4 h-4 accent-violet-500"></label>
+              <label class="flex items-center justify-between text-sm"><span>Require Institutional SSO</span><input type="checkbox" checked class="w-4 h-4 accent-violet-500"></label>
+              <label class="flex items-center justify-between text-sm"><span>Auto-Mint DOIs on Approval</span><input type="checkbox" checked class="w-4 h-4 accent-red-500"></label>
+              <button onclick="app.notify('System settings saved successfully.', 'success')" class="btn-accent px-4 py-2 rounded-xl text-xs font-semibold text-white mt-2">Save Changes</button>
+            </div>
+          </div>
+        `;
+      },
+
+      // ---------- 14. ADMIN PROFILE ----------
+      renderProfile() {
+        const p = this.state.adminProfile;
+        document.getElementById('view-profile').innerHTML = `
+          <div><h2 class="text-xl sm:text-2xl font-bold text-white">Admin Profile</h2><p class="text-xs sm:text-sm text-zinc-400 mt-1">Manage your account credentials, security preferences, and active sessions.</p></div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="glass-card rounded-2xl p-6 text-center space-y-3">
+              <div class="w-20 h-20 rounded-full mx-auto bg-gradient-to-tr from-red-500 to-violet-600 flex items-center justify-center text-2xl font-bold text-white shadow-lg">AR</div>
+              <div>
+                <h3 class="text-lg font-bold text-white">${p.name}</h3>
+                <p class="text-xs text-violet-400 font-semibold">${p.role}</p>
+                <p class="text-xs text-zinc-400 mt-1">${p.email}</p>
+                <p class="text-[11px] font-mono text-zinc-500 mt-1">ORCID: ${p.orcid}</p>
+              </div>
+              <button onclick="app.logout()" class="w-full py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-400 text-xs font-semibold">Sign Out</button>
+            </div>
+            <div class="glass-card rounded-2xl p-6 lg:col-span-2 space-y-4">
+              <h3 class="text-sm font-bold text-white border-b border-borderDark pb-3">Edit Profile</h3>
+              <form onsubmit="app.saveProfile(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><label class="text-xs text-zinc-400">Full Name</label><input id="pf-name" value="${p.name}" class="w-full mt-1 px-3.5 py-2 bg-void border border-borderDark rounded-xl text-sm text-white" /></div>
+                <div><label class="text-xs text-zinc-400">Email</label><input id="pf-email" value="${p.email}" class="w-full mt-1 px-3.5 py-2 bg-void border border-borderDark rounded-xl text-sm text-white" /></div>
+                <div class="sm:col-span-2"><label class="text-xs text-zinc-400">Department</label><input id="pf-dept" value="${p.department}" class="w-full mt-1 px-3.5 py-2 bg-void border border-borderDark rounded-xl text-sm text-white" /></div>
+                <div class="sm:col-span-2 flex justify-end"><button type="submit" class="btn-accent px-5 py-2 rounded-xl text-xs font-semibold text-white">Update Profile</button></div>
+              </form>
+            </div>
+          </div>
+        `;
+      },
+      saveProfile(e) {
+        e.preventDefault();
+        this.state.adminProfile.name = document.getElementById('pf-name').value;
+        this.state.adminProfile.email = document.getElementById('pf-email').value;
+        this.state.adminProfile.department = document.getElementById('pf-dept').value;
+        document.getElementById('topbar-user-name').textContent = this.state.adminProfile.name;
+        this.renderProfile();
+        this.notify('Admin profile updated.', 'success');
+      },
+
+      // ---------- Auth Logic ----------
+      enterApp(name, email) {
+        this.state.adminProfile.name = name;
+        this.state.adminProfile.email = email;
+        document.getElementById('topbar-user-name').textContent = name;
+        const init = name.split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase() || 'AD';
+        document.getElementById('topbar-avatar').textContent = init;
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('dashboard-shell').classList.remove('hidden');
+        this.switchView('overview');
+        this.notify(`Welcome back, ${name}!`, 'success');
+      },
+      logout() {
+        document.getElementById('dashboard-shell').classList.add('hidden');
+        document.getElementById('auth-screen').classList.remove('hidden');
+        this.notify('Signed out safely.', 'info');
+      }
+    };
+
+    // Wire up Auth & Shell Listeners
+    const tabL = document.getElementById('tab-login');
+    const tabR = document.getElementById('tab-register');
+    const nameGrp = document.getElementById('field-name-group');
+    const extras = document.getElementById('login-extras');
+    const subLbl = document.getElementById('auth-submit-label');
+    tabL.addEventListener('click', () => {
+      app.state.authMode = 'login';
+      tabL.className = 'py-2.5 text-sm font-semibold rounded-lg transition-all bg-gradient-to-r from-red-600/90 to-violet-600/90 text-white shadow';
+      tabR.className = 'py-2.5 text-sm font-semibold rounded-lg transition-all text-zinc-400 hover:text-white';
+      nameGrp.classList.add('hidden'); extras.classList.remove('hidden'); subLbl.textContent = 'Sign In to Admin Portal';
+    });
+    tabR.addEventListener('click', () => {
+      app.state.authMode = 'register';
+      tabR.className = 'py-2.5 text-sm font-semibold rounded-lg transition-all bg-gradient-to-r from-red-600/90 to-violet-600/90 text-white shadow';
+      tabL.className = 'py-2.5 text-sm font-semibold rounded-lg transition-all text-zinc-400 hover:text-white';
+      nameGrp.classList.remove('hidden'); extras.classList.add('hidden'); subLbl.textContent = 'Create Admin Account';
+    });
+    document.getElementById('toggle-password').addEventListener('click', () => {
+      const inp = document.getElementById('auth-password');
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      document.getElementById('eye-icon').setAttribute('data-lucide', show ? 'eye-off' : 'eye');
+      lucide.createIcons();
+    });
+    document.getElementById('auth-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const pass = document.getElementById('auth-password').value;
+      const errBox = document.getElementById('auth-error');
+      const errTxt = document.getElementById('auth-error-text');
+      if (!email.includes('@')) { errTxt.textContent = 'Enter a valid institutional email.'; return errBox.classList.remove('hidden'); }
+      if (pass.length < 6) { errTxt.textContent = 'Password must be at least 6 characters.'; return errBox.classList.remove('hidden'); }
+      errBox.classList.add('hidden');
+      const name = document.getElementById('auth-name').value.trim() || 'Dr. Alex Rivera';
+      app.enterApp(name, email);
+    });
+    document.getElementById('demo-login-btn').addEventListener('click', () => app.enterApp('Dr. Alex Rivera', 'admin@nexus.io'));
+    document.getElementById('sidebar-logout-btn').addEventListener('click', () => app.logout());
+
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => app.switchView(b.dataset.nav)));
+
+    // Sidebar collapse & mobile drawer
+    let collapsed = false;
+    document.getElementById('collapse-sidebar-btn').addEventListener('click', () => {
+      collapsed = !collapsed;
+      const sb = document.getElementById('sidebar');
+      sb.classList.toggle('w-64', !collapsed);
+      sb.classList.toggle('w-20', collapsed);
+      document.querySelectorAll('.sidebar-label').forEach(el => el.classList.toggle('hidden', collapsed));
+    });
+    document.getElementById('open-mobile-sidebar').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+    });
+    const closeMob = () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    };
+    document.getElementById('close-mobile-sidebar').addEventListener('click', closeMob);
+    document.getElementById('sidebar-backdrop').addEventListener('click', closeMob);
+
+    // Topbar Notifications Dropdown
+    const tBtn = document.getElementById('topbar-notif-btn');
+    const tDrop = document.getElementById('topbar-notif-dropdown');
+    tBtn.addEventListener('click', (e) => { e.stopPropagation(); tDrop.classList.toggle('hidden'); });
+    document.addEventListener('click', () => tDrop.classList.add('hidden'));
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>
